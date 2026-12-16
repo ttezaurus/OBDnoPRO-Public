@@ -37,7 +37,10 @@ jobs:
       - name: Add iOS platform if missing (CocoaPods — required by our plugins)
         run: npx cap add ios --packagemanager Cocoapods
 
-      - name: Sync Capacitor (copies dist/ + plugins into ios/)
+      - name: Patch Podfile (fix SwiftSocket's unsupported Swift 3 setting)
+        run: node scripts/patch-podfile.mjs
+
+      - name: Sync Capacitor (runs pod install, copies dist/ + plugins into ios/)
         run: npx cap sync ios
 
       - name: Patch Info.plist (Bluetooth + Local Network usage descriptions)
