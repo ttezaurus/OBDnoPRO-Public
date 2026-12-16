@@ -30,8 +30,12 @@ jobs:
       # ios/ holds the generated Xcode project. There is no Mac to run
       # `cap add ios` locally and hand-tweak it, so it is generated fresh on
       # the runner every build instead of being committed to the repo.
-      - name: Add iOS platform if missing
-        run: npx cap add ios
+      # --packagemanager Cocoapods: с Capacitor 8 по умолчанию используется SPM,
+      # а @e-is/capacitor-bluetooth-serial и capacitor-tcp-socket пока не имеют
+      # Package.swift (не адаптированы под SPM) — им нужен именно CocoaPods,
+      # иначе плагины молча не подключаются и .xcworkspace не создаётся.
+      - name: Add iOS platform if missing (CocoaPods — required by our plugins)
+        run: npx cap add ios --packagemanager Cocoapods
 
       - name: Sync Capacitor (copies dist/ + plugins into ios/)
         run: npx cap sync ios
