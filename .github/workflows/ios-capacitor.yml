@@ -1,0 +1,63 @@
+name: Build OBDnoPRO iOS (unsigned)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'www/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - 'vite.config.js'
+      - 'scripts/patch-ios.mjs'
+      - '.github/workflows/ios-capacitor.yml'
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web assets
+        run: npm run build
+
+      # ios/ holds the generated Xcode project. There is no Mac to run
+      # `cap add ios` locally and hand-tweak it, so it is generated fresh on
+      # the runner every build instead of being committed to the repo.
+      - name: Add iOS platform if missing
+        run: npx cap add ios
+
+      - name: Sync Capacitor (copies dist/ + plugins into ios/)
+        run: npx cap sync ios
+
+      - name: Patch Info.plist (Bluetooth + Local Network usage descriptions)
+        run: npm run patch:ios
+
+      - name: Archive (unsigned — no Apple certificate needed for this build)
+        run: |
+          mkdir -p build
+          xcodebuild archive \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -archivePath build/App.xcarchive \
+            -destination "generic/platform=iOS" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+
+      - name: Package .ipa (Payload/*.app → zip)
+        run: |
+          cd build
+          mkdir -p Payload
+          cp -r App.xcarchive/Products/Applications/*.app Payload/
+          zip -r App.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OBDnoPRO-ios-unsigned-ipa
+          path: build/App.ipa
+          if-no-files-found: error
