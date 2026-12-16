@@ -1,0 +1,6 @@
+{
+  "appId": "com.obdnopro.app",
+  "appName": "OBDnoPRO",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
